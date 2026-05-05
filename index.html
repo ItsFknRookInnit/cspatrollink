@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>CS Dino Leash — Linked Patrol Path System</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap');
+
+/* ── VARIABLES ── */
+:root {
+  --bg:      #0d1a0f;
+  --panel:   #111e13;
+  --panel2:  #0f1c11;
+  --border:  #1e3d22;
+  --green1:  #2ecc54;
+  --green2:  #1a8c35;
+  --green3:  #0d4a1c;
+  --amber:   #f5a623;
+  --red:     #e8445a;
+  --blue:    #4fc3f7;
+  --text:    #c8e6c9;
+  --dim:     #6a9c70;
+  --dimmer:  #3d6e44;
+  --white:   #e8f5e9;
+  --gap:     clamp(6px, 1vw, 12px);
+  --pad:     clamp(10px, 2vw, 20px);
+  --doc-max: 800px;
+}
+
+/* ── RESET ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  font-family: 'Exo 2', sans-serif;
+  color: var(--text);
+  min-height: 100dvh;
+}
+
+/* ── SHARED UTILITIES ── */
+.mono  { font-family: 'Share Tech Mono', monospace; }
+.raj   { font-family: 'Rajdhani', sans-serif; }
+.green { color: var(--green1); }
+.amber { color: var(--amber); }
+.blue  { color: var(--blue); }
+.dim   { color: var(--dim); }
+
+/* ─────────────────────────────────────────────
+   GLOBAL HEADER
+───────────────────────────────────────────── */
+.site-header {
+  background: linear-gradient(180deg, #071009 0%, var(--bg) 100%);
+  border-bottom: 1px solid var(--border);
+  padding: clamp(20px,3vw,40px) var(--pad) clamp(16px,2.5vw,32px);
+  text-align: center;
+  position: relative;
+}
+.site-header::after {
+  content: '';
+  display: block;
+  position: absolute;
+  bottom: 0; left: 10%; right: 10%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--green2), transparent);
+}
+.header-eyebrow {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(8px, 1.2vw, 11px);
+  letter-spacing: 5px;
+  color: var(--green2);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.header-title {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: clamp(22px, 5vw, 58px);
+  font-weight: 700;
+  color: var(--white);
+  letter-spacing: 2px;
+  line-height: 1.05;
+}
+.header-title span { color: var(--green1); }
+.header-sub {
+  font-size: clamp(10px, 1.4vw, 14px);
+  color: var(--dim);
+  margin-top: 6px;
+  letter-spacing: 1px;
+}
+.header-meta {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(8px, 1vw, 10px);
+  color: var(--dimmer);
+  margin-top: 10px;
+  letter-spacing: 2px;
+}
+
+/* ─────────────────────────────────────────────
+   DOCUMENT COLUMN  (proposal text sections)
+───────────────────────────────────────────── */
+.doc {
+  max-width: var(--doc-max);
+  margin: 0 auto;
+  padding: clamp(20px, 3vw, 40px) var(--pad);
+}
+
+/* ── Section heading ── */
+.sec { margin-bottom: clamp(28px, 3.5vw, 48px); }
+
+.sec-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.sec-num {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(8px, 0.9vw, 10px);
+  letter-spacing: 2px;
+  color: var(--bg);
+  background: var(--green2);
+  padding: 2px 7px;
+  border-radius: 2px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.sec-num.amber-bg { background: var(--amber); }
+.sec-num.blue-bg  { background: var(--blue);  }
+.sec-num.red-bg   { background: var(--red);   }
+
+.sec-title {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: clamp(16px, 2.2vw, 24px);
+  font-weight: 700;
+  color: var(--white);
+  letter-spacing: 1px;
+  line-height: 1.2;
+}
+.sec-rule {
+  height: 1px;
+  background: linear-gradient(90deg, var(--green2) 0%, transparent 100%);
+  margin-bottom: clamp(12px, 1.5vw, 20px);
+}
+
+/* ── Sub-headings ── */
+.sub-h {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: clamp(13px, 1.6vw, 18px);
+  font-weight: 700;
+  color: var(--green1);
+  letter-spacing: 1px;
+  margin: clamp(14px, 2vw, 22px) 0 6px;
+}
+.sub-h::before {
+  content: '▸ ';
+  color: var(--green2);
+  font-size: 0.8em;
+}
+
+/* ── Body text ── */
+.prose {
+  font-size: clamp(12px, 1.5vw, 15px);
+  font-weight: 300;
+  line-height: 1.7;
+  color: var(--text);
+  margin-bottom: clamp(10px, 1.2vw, 16px);
+}
+.prose strong { font-weight: 600; color: var(--white); }
+.prose em     { color: var(--amber); font-style: normal; }
+.prose code   {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.88em;
+  color: var(--blue);
+  background: rgba(79,195,247,0.07);
+  padding: 1px 5px;
+  border-radius: 2px;
+  border: 1px solid rgba(79,195,247,0.15);
+}
+
+/* ── Bullet list ── */
+.blist {
+  list-style: none;
+  padding: 0;
+  margin-bottom: clamp(10px, 1.2vw, 16px);
+}
+.blist li {
+  display: flex;
+  gap: 10px;
+  font-size: clamp(12px, 1.5vw, 15px);
+  font-weight: 300;
+  line-height: 1.65;
+  color: var(--text);
+  margin-bottom: 8px;
+  padding-left: 4px;
+}
+.blist li::before {
+  content: '◆';
+  color: var(--green2);
+  font-size: 0.6em;
+  flex-shrink: 0;
+  margin-top: 0.45em;
+}
+.blist li strong { font-weight: 600; color: var(--white); }
+.blist li code {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.88em;
+  color: var(--blue);
+  background: rgba(79,195,247,0.07);
+  padding: 1px 5px;
+  border-radius: 2px;
+  border: 1px solid rgba(79,195,247,0.15);
+}
+
+/* ── Tables ── */
+.tbl-scroll {
+  overflow-x: auto;
+  margin-bottom: clamp(10px, 1.2vw, 16px);
+  border-radius: 3px;
+  border: 1px solid var(--border);
+}
+.tbl-scroll::-webkit-scrollbar { height: 4px; }
+.tbl-scroll::-webkit-scrollbar-track { background: var(--panel); }
+.tbl-scroll::-webkit-scrollbar-thumb { background: var(--green3); border-radius: 2px; }
+
+table.dtbl {
+  width: 100%;
+  min-width: 420px;
+  border-collapse: collapse;
+  font-size: clamp(11px, 1.3vw, 13px);
+}
+table.dtbl th {
+  background: var(--green2);
+  color: var(--white);
+  font-family: 'Share Tech Mono', monospace;
+  font-weight: normal;
+  letter-spacing: 1px;
+  padding: clamp(6px,0.8vw,10px) clamp(8px,1vw,14px);
+  text-align: left;
+  white-space: nowrap;
+  border-right: 1px solid rgba(255,255,255,0.1);
+}
+table.dtbl th:last-child { border-right: none; }
+table.dtbl td {
+  background: var(--panel);
+  color: var(--text);
+  padding: clamp(6px,0.8vw,10px) clamp(8px,1vw,14px);
+  border-top: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  line-height: 1.5;
+  font-weight: 300;
+  vertical-align: top;
+}
+table.dtbl td:last-child { border-right: none; }
+table.dtbl tr:nth-child(even) td { background: var(--panel2); }
+table.dtbl td.lbl-cell {
+  color: var(--white);
+  font-weight: 600;
+  white-space: nowrap;
+  font-size: clamp(11px, 1.3vw, 13px);
+}
+table.dtbl td.key-cell {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(10px, 1.1vw, 12px);
+  color: var(--amber);
+  white-space: nowrap;
+}
+table.dtbl td.val-cell {
+  text-align: center;
+  color: var(--green1);
+  font-family: 'Share Tech Mono', monospace;
+  white-space: nowrap;
+}
+
+/* ── Signature block ── */
+.sig {
+  text-align: right;
+  font-style: italic;
+  color: var(--dim);
+  font-size: clamp(11px, 1.3vw, 13px);
+  padding-top: clamp(16px, 2vw, 24px);
+  border-top: 1px solid var(--border);
+  margin-top: clamp(16px, 2vw, 24px);
+}
+.sig p { margin-bottom: 3px; }
+
+/* ── Callout box ── */
+.callout {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--green2);
+  border-radius: 0 3px 3px 0;
+  padding: clamp(10px,1.2vw,16px) clamp(12px,1.5vw,20px);
+  margin-bottom: clamp(10px,1.2vw,16px);
+  font-size: clamp(12px, 1.5vw, 15px);
+  font-weight: 300;
+  line-height: 1.65;
+  color: var(--text);
+}
+.callout strong { font-weight: 600; color: var(--white); }
+
+/* ─────────────────────────────────────────────
+   SECTION DIVIDERS  (between major sections)
+───────────────────────────────────────────── */
+.divider {
+  max-width: var(--doc-max);
+  margin: 0 auto;
+  padding: 0 var(--pad);
+  position: relative;
+  height: 1px;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: clamp(28px, 3.5vw, 48px);
+}
+.divider::before {
+  content: '';
+  position: absolute;
+  top: 0; left: var(--pad); right: var(--pad);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+}
+
+/* ─────────────────────────────────────────────
+   ANNEX TRANSITION PANEL
+───────────────────────────────────────────── */
+.annex-panel {
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: clamp(12px,1.5vw,20px) var(--pad);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: clamp(20px,3vw,40px) 0 clamp(12px,1.5vw,20px);
+}
+.annex-badge {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(7px, 0.8vw, 10px);
+  letter-spacing: 2px;
+  color: var(--bg);
+  background: var(--green2);
+  padding: 2px 8px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.annex-title {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: clamp(14px, 1.8vw, 20px);
+  font-weight: 700;
+  color: var(--white);
+  letter-spacing: 2px;
+}
+.annex-sub {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(7px, 0.8vw, 9px);
+  color: var(--dimmer);
+  letter-spacing: 1px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+@media (max-width: 480px) { .annex-sub { display: none; } }
+
+/* ─────────────────────────────────────────────
+   INFOGRAPHIC  (legend + diagram grid)
+───────────────────────────────────────────── */
+.infographic {
+  padding: 0 var(--pad) clamp(16px,2vw,28px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* Legend */
+.legend {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: clamp(5px,0.6vw,8px) clamp(10px,1.2vw,16px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(6px,0.9vw,14px);
+  align-items: center;
+}
+.ltitle {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(6px,0.65vw,9px);
+  letter-spacing: 3px;
+  color: var(--dim);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.leg {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: clamp(8px,0.8vw,11px);
+  color: var(--text);
+  white-space: nowrap;
+}
+.sw { width: 16px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.sw.zone     { background: rgba(46,204,84,0.2);  border: 1px solid rgba(46,204,84,0.5); }
+.sw.corridor { background: rgba(79,195,247,0.2); border: 1px solid rgba(79,195,247,0.5); }
+.sw.wall     { background: #555; }
+.sw.blocked  { background: var(--red); opacity: 0.6; }
+
+/* Diagram grid — always 2 cols; collapse to 1 on very narrow */
+.dgrid {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(2, 1fr);
+  align-content: start;
+}
+@media (max-width: 380px) { .dgrid { grid-template-columns: 1fr; } }
+.dcard.wide { grid-column: 1 / -1; }
+
+/* Diagram card */
+.dcard {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.dcard::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: var(--green2);
+  z-index: 1;
+}
+.dcard.c-amber::before { background: var(--amber); }
+.dcard.c-red::before   { background: var(--red); }
+.dcard.c-blue::before  { background: var(--blue); }
+
+.dcard-head {
+  padding: clamp(5px,0.6vw,9px) clamp(8px,1vw,14px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.dtag {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(6px,0.65vw,9px);
+  letter-spacing: 2px;
+  color: var(--bg);
+  background: var(--green2);
+  padding: 1px 5px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.dcard.c-amber .dtag { background: var(--amber); }
+.dcard.c-red   .dtag { background: var(--red); }
+.dcard.c-blue  .dtag { background: var(--blue); }
+.dtitle {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: clamp(10px,1.1vw,14px);
+  font-weight: 700;
+  color: var(--white);
+  letter-spacing: 1px;
+  flex: 1;
+  line-height: 1.2;
+}
+
+.dia {
+  flex: 1;
+  padding: clamp(5px,0.7vw,10px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  min-height: 140px;
+}
+.dia > svg { width: 100%; height: 100%; max-height: 100%; display: block; }
+
+/* wide card — side-by-side panels */
+.wide .dia { flex-wrap: wrap; gap: clamp(6px,1vw,20px); }
+.pwrap {
+  flex: 1 1 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  gap: 4px;
+}
+.pwrap > svg { width: 100%; max-width: 230px; height: auto; }
+.pdiv { width: 1px; background: var(--border); align-self: stretch; flex-shrink: 0; }
+@media (max-width: 440px) { .pdiv { display: none; } }
+.plabel {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(7px,0.75vw,10px);
+  letter-spacing: 1px;
+  text-align: center;
+}
+.psub {
+  font-size: clamp(7px,0.75vw,10px);
+  color: var(--dim);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.ddesc {
+  padding: 0 clamp(8px,1vw,14px) clamp(5px,0.7vw,9px);
+  font-size: clamp(8px,0.8vw,10px);
+  color: var(--dim);
+  line-height: 1.5;
+  font-weight: 300;
+  flex-shrink: 0;
+}
+.ddesc strong { color: var(--text); font-weight: 600; }
+.ddesc code { color: var(--blue); font-family: 'Share Tech Mono', monospace; font-size: 0.9em; }
+
+svg text { font-family: 'Share Tech Mono', monospace; }
+
+/* ── FOOTER ── */
+.site-footer {
+  border-top: 1px solid var(--border);
+  padding: clamp(10px,1.5vw,18px) var(--pad);
+  text-align: center;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(7px,0.75vw,9px);
+  color: var(--dimmer);
+  letter-spacing: 2px;
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════
+     GLOBAL HEADER
+════════════════════════════════════════════ -->
+<header class="site-header">
+  <div class="header-eyebrow">Cybers Structures &nbsp;·&nbsp; Feature Proposal &nbsp;·&nbsp; April 2026</div>
+  <div class="header-title">CS DINO LEASH<br><span>LINKED PATROL PATH SYSTEM</span></div>
+  <div class="header-sub">A proposal for a new linked patrol zone mechanic in ARK: Survival Ascended</div>
+  <div class="header-meta">Submitted to: CyberAngel &nbsp;/&nbsp; Submitted by: Rook — Sass House, Astraeos</div>
+</header>
+
+<!-- ════════════════════════════════════════════
+     DOCUMENT — PROPOSAL TEXT
+════════════════════════════════════════════ -->
+<div class="doc">
+
+  <!-- ── § 01 EXECUTIVE SUMMARY ── -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">§ 01</span>
+      <span class="sec-title">Executive Summary</span>
+    </div>
+    <div class="sec-rule"></div>
+
+    <p class="prose">
+      This proposal requests the addition of a <strong>linked patrol path mechanic</strong> to the CS Dino Leash within Cybers Structures. Inspired directly by the wireless Water Tank chaining system already present in ARK: Survival Ascended, the feature would allow players to place multiple Dino Leashes that connect to one another, forming a defined patrol corridor. Tamed creatures with wandering enabled would roam freely within the combined zone rather than bunching up against a single leash boundary.
+    </p>
+    <div class="callout">
+      <strong>The core problem this solves</strong> is one every tribe member knows well: tamed guards stuck on back stairs, wandering into basements, or piling against a perimeter wall. A linked leash path gives server owners a clean, buildable way to design patrol routes around their territory.
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ── § 02 REFERENCE SYSTEM ── -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">§ 02</span>
+      <span class="sec-title">Reference System — ASA Wireless Water Tank Linking</span>
+    </div>
+    <div class="sec-rule"></div>
+
+    <p class="prose">
+      The proposal borrows its core logic from the existing ASA irrigation system (<em>ark.wiki.gg — Water Reservoir</em>). Understanding this system is essential context for the feature design.
+    </p>
+
+    <div class="tbl-scroll">
+      <table class="dtbl">
+        <thead>
+          <tr>
+            <th style="width:28%">Property</th>
+            <th>Detail</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="lbl-cell">Supply radius</td>
+            <td>3,000 Unreal Engine units (~10 foundation lengths) — any water consumer or tap within this sphere receives irrigation.</td>
+          </tr>
+          <tr>
+            <td class="lbl-cell">Linking range</td>
+            <td>10,000 Unreal Engine units (~33 foundation lengths) — a second reservoir placed within this range inherits the water network and extends the supply sphere.</td>
+          </tr>
+          <tr>
+            <td class="lbl-cell">Visual indicator</td>
+            <td>Blue arrow visible on the held reservoir when in range of a linked tank. Show Radius in the radial menu displays the coverage sphere.</td>
+          </tr>
+          <tr>
+            <td class="lbl-cell">Chaining</td>
+            <td>Reservoirs daisy-chain indefinitely — each new tank picks up the network from the last, extending coverage across any terrain.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ── § 03 PROPOSED FEATURE ── -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num amber-bg">§ 03</span>
+      <span class="sec-title">Proposed Feature — CS Patrol Leash Linking</span>
+    </div>
+    <div class="sec-rule"></div>
+
+    <h3 class="sub-h">1 &nbsp; Core Concept</h3>
+    <p class="prose">
+      When a player places a second CS Dino Leash within a defined linking range of a first leash, the two leashes detect each other and form a <strong>paired patrol node</strong>. A visible corridor is drawn between the two nodes whose width at each end equals the radius of the respective leash. Creatures assigned to the leash network are permitted to wander anywhere within the two radii and within the connecting corridor, creating a smooth, continuous patrol zone.
+    </p>
+    <p class="prose">
+      Additional leashes can be added to extend the route, forming a chain of nodes — exactly as water tanks chain irrigation across the map.
+    </p>
+
+    <h3 class="sub-h">2 &nbsp; Zone Geometry</h3>
+    <p class="prose">The permitted wandering area is the union of three zones per linked pair:</p>
+    <div class="tbl-scroll">
+      <table class="dtbl">
+        <thead>
+          <tr>
+            <th style="width:28%">Zone</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="lbl-cell">Node A radius sphere</td>
+            <td>Centred on Leash A, radius equal to Leash A's configured range setting.</td>
+          </tr>
+          <tr>
+            <td class="lbl-cell">Node B radius sphere</td>
+            <td>Centred on Leash B, radius equal to Leash B's configured range setting.</td>
+          </tr>
+          <tr>
+            <td class="lbl-cell">Connecting corridor</td>
+            <td>A tapered tunnel between the two nodes. At Leash A's end the tunnel mouth equals Leash A's radius; at Leash B's end it equals Leash B's radius. Equal radii produce a uniform cylinder. Mismatched radii produce a <strong>frustum (funnel)</strong> — useful for routing creatures around corners and chokepoints.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="prose">The corridor is computed automatically from the positions and radii of the two linked leashes at the time they connect. No manual configuration is needed.</p>
+
+    <h3 class="sub-h">3 &nbsp; Linking Behaviour</h3>
+    <p class="prose">Proposed linking rules, modelled on the water tank system:</p>
+    <div class="tbl-scroll">
+      <table class="dtbl">
+        <thead>
+          <tr>
+            <th style="width:28%">Behaviour</th>
+            <th>Specification</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="lbl-cell">Link detection</td>
+            <td>Automatic on placement — no additional interaction required. If a leash is placed within linking range of an existing leash, they pair immediately.</td>
+          </tr>
+          <tr>
+            <td class="lbl-cell">Visual feedback</td>
+            <td>A coloured arc or beam renders between paired leashes (suggested: amber or green to contrast with the existing red boundary ring). The Show Range option should also render the corridor.</td>
+          </tr>
+          <tr>
+            <td class="lbl-cell">Max chain length</td>
+            <td>Configurable via INI (suggested default: 10 nodes per chain). Server admins may increase or disable the cap.</td>
+          </tr>
+          <tr>
+            <td class="lbl-cell">Breaking a link</td>
+            <td>Demolishing any leash in the chain breaks the chain at that point. Remaining leashes retain their local radius. Creatures outside the reduced zone are gently nudged back to the nearest valid area.</td>
+          </tr>
+          <tr>
+            <td class="lbl-cell">Loops</td>
+            <td>A leash may link to two neighbours (one on each side), allowing closed patrol loops — e.g. a square patrol route around a building.</td>
+          </tr>
+          <tr>
+            <td class="lbl-cell">Power requirement</td>
+            <td>Each leash in the chain must independently satisfy the existing power requirement (solar or battery). An unpowered node breaks the corridor through it while retaining its own radius zone.</td>
+          </tr>
+          <tr>
+            <td class="lbl-cell">INI configurability</td>
+            <td>LinkingRange, CorridorWidthMultiplier, and MaxChainNodes should all be exposed as configurable INI options (illustrative names — exact keys at author's discretion).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ── § 04 PLAYER USE CASES ── -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">§ 04</span>
+      <span class="sec-title">Player Use Cases</span>
+    </div>
+    <div class="sec-rule"></div>
+
+    <h3 class="sub-h">Guard Patrol Routes</h3>
+    <p class="prose">
+      Place four to six leashes around the perimeter of a base in a loop. Raptors, Carnos, or other tamed guards wander the entire linked loop rather than clustering at a single point. The funnel corridors naturally round corners, preventing creatures bunching at the junction between two radii.
+    </p>
+
+    <h3 class="sub-h">Terrain Exclusion — The Veranda Problem</h3>
+    <p class="prose">
+      This is the immediate practical driver for the proposal. Currently, a single leash creates a circular zone with no regard for building geometry. Creatures on wander will attempt to climb any surface within the radius, ending up stuck on stairs, verandas, or inside basements.
+    </p>
+    <p class="prose">
+      With patrol linking, the player places leashes only at ground-level waypoints. The connecting corridors are narrow enough to exclude upper floors and sunken areas. Creatures remain on the intended patrol plane.
+    </p>
+
+    <h3 class="sub-h">Territory Marking</h3>
+    <p class="prose">
+      Server admins and tribe leaders on community servers can build visible patrol chains that signal claimed territory to neighbouring tribes — the glowing corridor acts as both functional patrol guidance and a clear demarcation boundary.
+    </p>
+
+    <h3 class="sub-h">Breeding &amp; Nursery Containment</h3>
+    <p class="prose">
+      A two-node link with two large-radius leashes and a short corridor creates a dumbbell-shaped containment zone — ideal for keeping maturing juveniles in a defined run rather than a single cramped pen, giving them roaming enrichment without escape risk.
+    </p>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ── § 05 COMPATIBILITY ── -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num blue-bg">§ 05</span>
+      <span class="sec-title">Compatibility &amp; Technical Notes</span>
+    </div>
+    <div class="sec-rule"></div>
+
+    <div class="tbl-scroll">
+      <table class="dtbl">
+        <thead>
+          <tr>
+            <th style="width:28%">Topic</th>
+            <th>Detail</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="lbl-cell">CS Hitching Post</td>
+            <td>The CS Patrol Leash would be a <strong>new CS structure</strong>, distinct from both the vanilla Dino Leash and the existing CS Hitching Post (and its Tek variant). The CS Hitching Post hitches nearby dinos in place, preventing all movement — the Patrol Leash is a roaming zone node that guides creature wandering rather than stopping it. They serve different purposes and coexist without conflict.</td>
+          </tr>
+          <tr>
+            <td class="lbl-cell">Link detection</td>
+            <td>A <strong>passive sphere-check</strong> on placement — the same sphere-radius pattern used by ASA's water reservoir network and the same underlying approach as CS's existing <code>WirelessCraftingRange</code> and <code>WirelessTekGeneratorRange</code> systems. The proposed mechanic extends this to a chained two-node zone rather than a single broadcast sphere.</td>
+          </tr>
+          <tr>
+            <td class="lbl-cell">Corridor physics</td>
+            <td>Only needs to constrain creature AI return-to-zone logic — no solid collision geometry required. This keeps the implementation lightweight.</td>
+          </tr>
+          <tr>
+            <td class="lbl-cell">Existing CS structures</td>
+            <td>Compatibility with the CS Nanny, CS Hatchery, and any other structure that interacts with dinos within a radius should not be affected — those structures reference creature presence rather than leash zones.</td>
+          </tr>
+          <tr>
+            <td class="lbl-cell">INI keys</td>
+            <td>The proposed keys are <strong>illustrative</strong> — exact names are at CyberAngel's discretion.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ── § 06 SUGGESTED INI ── -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">§ 06</span>
+      <span class="sec-title">Suggested INI Options</span>
+    </div>
+    <div class="sec-rule"></div>
+    <p class="prose" style="margin-bottom:10px">Illustrative key names only — naming at author's discretion.</p>
+
+    <div class="tbl-scroll">
+      <table class="dtbl">
+        <thead>
+          <tr>
+            <th style="width:42%">Key</th>
+            <th style="width:14%">Default</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="key-cell">EnablePatrolLinking=</td>
+            <td class="val-cell">true</td>
+            <td>Enables or disables the entire linking mechanic server-wide.</td>
+          </tr>
+          <tr>
+            <td class="key-cell">PatrolLeashLinkingRange=</td>
+            <td class="val-cell">30</td>
+            <td>Max foundation distance at which two leashes detect each other and form a link.</td>
+          </tr>
+          <tr>
+            <td class="key-cell">PatrolLeashMaxChainNodes=</td>
+            <td class="val-cell">10</td>
+            <td>Maximum number of leashes permitted in a single chain. 0 = unlimited.</td>
+          </tr>
+          <tr>
+            <td class="key-cell">PatrolLeashAllowLoops=</td>
+            <td class="val-cell">true</td>
+            <td>Permits closed loop chains (each leash may link to two neighbours).</td>
+          </tr>
+          <tr>
+            <td class="key-cell">PatrolCorridorWidthMultiplier=</td>
+            <td class="val-cell">1.0</td>
+            <td>Multiplier on corridor width. 1.0 = corridor width equals leash radius at each end.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ── § 07 CLOSING REMARKS ── -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">§ 07</span>
+      <span class="sec-title">Closing Remarks</span>
+    </div>
+    <div class="sec-rule"></div>
+
+    <p class="prose">
+      The linked patrol path system fits naturally into Cybers Structures because its underlying logic — wireless sphere-radius detection and visual range indicators — is already a core pattern in ASA's own irrigation system and in CS's Wireless Crafting and Generator range mechanics. The proposed Patrol Leash extends that pattern into a two-node chaining system for creature AI, filling a gap that neither the vanilla Dino Leash nor the CS Hitching Post currently addresses.
+    </p>
+    <p class="prose">
+      The proposal intentionally mirrors the simplicity of the water tank system so that players who already understand ASA irrigation can immediately grasp how to build a patrol path. <strong>Place nodes. Walk the route. Done.</strong>
+    </p>
+    <p class="prose">
+      Thank you for the extraordinary work on Cybers Structures. This submission is offered in that spirit — as a practical, server-friendly idea from the community. Happy to provide further detail, diagrams, or in-game testing on request.
+    </p>
+
+    <div class="sig">
+      <p>Submitted by: <strong>Rook</strong> &nbsp;·&nbsp; Sass House Community Server — Astraeos</p>
+      <p>April 2026 &nbsp;·&nbsp; Contact via server Discord</p>
+    </div>
+  </section>
+
+</div><!-- /doc -->
+
+<!-- ════════════════════════════════════════════
+     ANNEX TRANSITION
+════════════════════════════════════════════ -->
+<div class="annex-panel">
+  <span class="annex-badge">ANNEX</span>
+  <span class="annex-title">VISUAL REFERENCE — DIAGRAM EXAMPLES</span>
+  <span class="annex-sub">Five configuration solutions</span>
+</div>
+
+<!-- ════════════════════════════════════════════
+     INFOGRAPHIC — LEGEND + DIAGRAMS
+════════════════════════════════════════════ -->
+<div class="infographic">
+
+  <!-- Legend -->
+  <div class="legend">
+    <span class="ltitle">Legend</span>
+    <span class="leg">
+      <svg width="13" height="13" style="flex-shrink:0"><circle cx="6.5" cy="6.5" r="5.5" fill="#1a3d1e" stroke="#f5a623" stroke-width="1.5"/></svg>
+      Leash node
+    </span>
+    <span class="leg"><span class="sw zone"></span>Wander zone</span>
+    <span class="leg"><span class="sw corridor"></span>Patrol corridor</span>
+    <span class="leg">
+      <svg width="22" height="10" style="flex-shrink:0"><line x1="0" y1="5" x2="22" y2="5" stroke="#f5a623" stroke-width="2" stroke-dasharray="4,3"/></svg>
+      Wireless link
+    </span>
+    <span class="leg">
+      <svg width="12" height="12" style="flex-shrink:0"><circle cx="6" cy="6" r="5" fill="#2ecc54"/></svg>
+      Tamed dino
+    </span>
+    <span class="leg"><span class="sw wall"></span>Structure</span>
+    <span class="leg"><span class="sw blocked"></span>Problem zone</span>
+  </div>
+
+  <!-- Diagram grid -->
+  <div class="dgrid">
+
+    <!-- SOL 01 -->
+    <div class="dcard">
+      <div class="dcard-head"><span class="dtag">SOL 01</span><span class="dtitle">Basic Two-Node Patrol Link</span></div>
+      <div class="dia">
+        <svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="80,45 80,155 220,155 220,45" fill="rgba(79,195,247,0.08)" stroke="rgba(79,195,247,0.3)" stroke-width="1" stroke-dasharray="3,3"/>
+          <circle cx="80"  cy="100" r="55" fill="rgba(46,204,84,0.1)" stroke="rgba(46,204,84,0.4)" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <circle cx="220" cy="100" r="55" fill="rgba(46,204,84,0.1)" stroke="rgba(46,204,84,0.4)" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <line x1="80" y1="100" x2="220" y2="100" stroke="#f5a623" stroke-width="1.5" stroke-dasharray="6,4" opacity="0.7"/>
+          <circle cx="80"  cy="100" r="10" fill="#1a3d1e" stroke="#f5a623" stroke-width="2"/>
+          <text x="80"  y="104" text-anchor="middle" fill="#f5a623" font-size="9">L1</text>
+          <circle cx="220" cy="100" r="10" fill="#1a3d1e" stroke="#f5a623" stroke-width="2"/>
+          <text x="220" y="104" text-anchor="middle" fill="#f5a623" font-size="9">L2</text>
+          <circle cx="55"  cy="82"  r="5" fill="#2ecc54" opacity="0.9"/>
+          <circle cx="108" cy="122" r="5" fill="#2ecc54" opacity="0.9"/>
+          <circle cx="192" cy="83"  r="5" fill="#2ecc54" opacity="0.9"/>
+          <circle cx="148" cy="107" r="5" fill="#2ecc54" opacity="0.9"/>
+          <text x="80"  y="170" text-anchor="middle" fill="#6a9c70" font-size="10">RADIUS A</text>
+          <text x="220" y="170" text-anchor="middle" fill="#6a9c70" font-size="10">RADIUS B</text>
+          <text x="150" y="48"  text-anchor="middle" fill="#4fc3f7" font-size="9" opacity="0.7">CORRIDOR</text>
+          <line x1="80"  y1="185" x2="220" y2="185" stroke="#2d6a31" stroke-width="1"/>
+          <line x1="80"  y1="181" x2="80"  y2="189" stroke="#2d6a31" stroke-width="1"/>
+          <line x1="220" y1="181" x2="220" y2="189" stroke="#2d6a31" stroke-width="1"/>
+          <text x="150" y="196" text-anchor="middle" fill="#2d6a31" font-size="9">LINK RANGE ≤ 30 foundations</text>
+        </svg>
+      </div>
+      <div class="ddesc">Two leashes auto-detect on placement. <strong>Combined zone</strong> = both radii + corridor. Corridor width equals each leash's radius at its end.</div>
+    </div>
+
+    <!-- SOL 02 -->
+    <div class="dcard c-amber">
+      <div class="dcard-head"><span class="dtag">SOL 02</span><span class="dtitle">Asymmetric Funnel Corridor</span></div>
+      <div class="dia">
+        <svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrowA" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L6,3 z" fill="#4fc3f7" opacity="0.5"/>
+            </marker>
+          </defs>
+          <polygon points="70,35 230,70 230,130 70,165" fill="rgba(79,195,247,0.08)" stroke="rgba(79,195,247,0.3)" stroke-width="1" stroke-dasharray="3,3"/>
+          <circle cx="70"  cy="100" r="65" fill="rgba(245,166,35,0.07)" stroke="rgba(245,166,35,0.35)" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <circle cx="230" cy="100" r="30" fill="rgba(245,166,35,0.07)" stroke="rgba(245,166,35,0.35)" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <line x1="70" y1="100" x2="230" y2="100" stroke="#f5a623" stroke-width="1.5" stroke-dasharray="6,4" opacity="0.7"/>
+          <circle cx="70"  cy="100" r="12" fill="#1a3d1e" stroke="#f5a623" stroke-width="2"/>
+          <text x="70"  y="104" text-anchor="middle" fill="#f5a623" font-size="9">L1</text>
+          <circle cx="230" cy="100" r="8"  fill="#1a3d1e" stroke="#f5a623" stroke-width="2"/>
+          <text x="230" y="104" text-anchor="middle" fill="#f5a623" font-size="8">L2</text>
+          <circle cx="40"  cy="70"  r="5" fill="#2ecc54" opacity="0.9"/>
+          <circle cx="88"  cy="128" r="5" fill="#2ecc54" opacity="0.9"/>
+          <circle cx="150" cy="90"  r="5" fill="#2ecc54" opacity="0.9"/>
+          <text x="70"  y="184" text-anchor="middle" fill="#f5a623" font-size="9" opacity="0.7">LARGE RADIUS</text>
+          <text x="230" y="148" text-anchor="middle" fill="#f5a623" font-size="9" opacity="0.7">SMALL</text>
+          <path d="M 110 155 L 190 125" stroke="#4fc3f7" stroke-width="1" opacity="0.5" marker-end="url(#arrowA)"/>
+          <text x="128" y="164" text-anchor="middle" fill="#4fc3f7" font-size="9" opacity="0.6">FUNNEL →</text>
+        </svg>
+      </div>
+      <div class="ddesc">Mismatched radii create a <strong>frustum (tapered funnel)</strong>. Channels creatures around corners and through chokepoints naturally.</div>
+    </div>
+
+    <!-- SOL 03 -->
+    <div class="dcard">
+      <div class="dcard-head"><span class="dtag">SOL 03</span><span class="dtitle">Multi-Node Chain Patrol</span></div>
+      <div class="dia">
+        <svg viewBox="0 0 300 170" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="45,50 120,50 120,120 45,120"  fill="rgba(79,195,247,0.07)" stroke="rgba(79,195,247,0.2)" stroke-width="1"/>
+          <polygon points="120,50 195,50 195,120 120,120" fill="rgba(79,195,247,0.07)" stroke="rgba(79,195,247,0.2)" stroke-width="1"/>
+          <polygon points="195,50 265,57 265,113 195,120" fill="rgba(79,195,247,0.07)" stroke="rgba(79,195,247,0.2)" stroke-width="1"/>
+          <circle cx="45"  cy="85" r="35" fill="rgba(46,204,84,0.1)" stroke="rgba(46,204,84,0.35)" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <circle cx="120" cy="85" r="35" fill="rgba(46,204,84,0.1)" stroke="rgba(46,204,84,0.35)" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <circle cx="195" cy="85" r="35" fill="rgba(46,204,84,0.1)" stroke="rgba(46,204,84,0.35)" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <circle cx="265" cy="85" r="28" fill="rgba(46,204,84,0.1)" stroke="rgba(46,204,84,0.35)" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <line x1="45"  y1="85" x2="120" y2="85" stroke="#f5a623" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.6"/>
+          <line x1="120" y1="85" x2="195" y2="85" stroke="#f5a623" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.6"/>
+          <line x1="195" y1="85" x2="265" y2="85" stroke="#f5a623" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.6"/>
+          <circle cx="45"  cy="85" r="9" fill="#1a3d1e" stroke="#f5a623" stroke-width="2"/>
+          <text x="45"  y="89" text-anchor="middle" fill="#f5a623" font-size="8">L1</text>
+          <circle cx="120" cy="85" r="9" fill="#1a3d1e" stroke="#f5a623" stroke-width="2"/>
+          <text x="120" y="89" text-anchor="middle" fill="#f5a623" font-size="8">L2</text>
+          <circle cx="195" cy="85" r="9" fill="#1a3d1e" stroke="#f5a623" stroke-width="2"/>
+          <text x="195" y="89" text-anchor="middle" fill="#f5a623" font-size="8">L3</text>
+          <circle cx="265" cy="85" r="9" fill="#1a3d1e" stroke="#f5a623" stroke-width="2"/>
+          <text x="265" y="89" text-anchor="middle" fill="#f5a623" font-size="8">L4</text>
+          <circle cx="30"  cy="74"  r="4" fill="#2ecc54"/>
+          <circle cx="103" cy="102" r="4" fill="#2ecc54"/>
+          <circle cx="160" cy="78"  r="4" fill="#2ecc54"/>
+          <circle cx="250" cy="95"  r="4" fill="#2ecc54"/>
+          <text x="150" y="152" text-anchor="middle" fill="#2d6a31" font-size="9">4-node chain · default max = 10 · INI configurable</text>
+        </svg>
+      </div>
+      <div class="ddesc">Leashes chain up to a configurable INI cap. Each node needs independent power. A broken node splits the corridor — remaining nodes keep their local radius.</div>
+    </div>
+
+    <!-- SOL 04 -->
+    <div class="dcard c-blue">
+      <div class="dcard-head"><span class="dtag">SOL 04</span><span class="dtitle">Closed Patrol Loop</span></div>
+      <div class="dia">
+        <svg viewBox="0 0 280 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrowG" markerWidth="5" markerHeight="5" refX="3" refY="2.5" orient="auto">
+              <path d="M0,0 L0,5 L5,2.5 z" fill="#2ecc54" opacity="0.4"/>
+            </marker>
+          </defs>
+          <polygon points="70,17 210,17 210,93 70,93"    fill="rgba(79,195,247,0.05)" stroke="rgba(79,195,247,0.15)" stroke-width="1"/>
+          <polygon points="172,55 248,55 248,155 172,155" fill="rgba(79,195,247,0.05)" stroke="rgba(79,195,247,0.15)" stroke-width="1"/>
+          <polygon points="70,117 210,117 210,193 70,193" fill="rgba(79,195,247,0.05)" stroke="rgba(79,195,247,0.15)" stroke-width="1"/>
+          <polygon points="32,55 108,55 108,155 32,155"   fill="rgba(79,195,247,0.05)" stroke="rgba(79,195,247,0.15)" stroke-width="1"/>
+          <circle cx="70"  cy="55"  r="38" fill="rgba(79,195,247,0.08)" stroke="rgba(79,195,247,0.3)" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <circle cx="210" cy="55"  r="38" fill="rgba(79,195,247,0.08)" stroke="rgba(79,195,247,0.3)" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <circle cx="210" cy="155" r="38" fill="rgba(79,195,247,0.08)" stroke="rgba(79,195,247,0.3)" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <circle cx="70"  cy="155" r="38" fill="rgba(79,195,247,0.08)" stroke="rgba(79,195,247,0.3)" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <line x1="70"  y1="55"  x2="210" y2="55"  stroke="#4fc3f7" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.6"/>
+          <line x1="210" y1="55"  x2="210" y2="155" stroke="#4fc3f7" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.6"/>
+          <line x1="210" y1="155" x2="70"  y2="155" stroke="#4fc3f7" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.6"/>
+          <line x1="70"  y1="155" x2="70"  y2="55"  stroke="#4fc3f7" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.6"/>
+          <rect x="108" y="83" width="64" height="44" fill="#0d1a0f" stroke="#555" stroke-width="1.5"/>
+          <text x="140" y="109" text-anchor="middle" fill="#555" font-size="10">BASE</text>
+          <circle cx="70"  cy="55"  r="9" fill="#0d2e1a" stroke="#4fc3f7" stroke-width="2"/>
+          <text x="70"  y="58"  text-anchor="middle" fill="#4fc3f7" font-size="8">L1</text>
+          <circle cx="210" cy="55"  r="9" fill="#0d2e1a" stroke="#4fc3f7" stroke-width="2"/>
+          <text x="210" y="58"  text-anchor="middle" fill="#4fc3f7" font-size="8">L2</text>
+          <circle cx="210" cy="155" r="9" fill="#0d2e1a" stroke="#4fc3f7" stroke-width="2"/>
+          <text x="210" y="158" text-anchor="middle" fill="#4fc3f7" font-size="8">L3</text>
+          <circle cx="70"  cy="155" r="9" fill="#0d2e1a" stroke="#4fc3f7" stroke-width="2"/>
+          <text x="70"  y="158" text-anchor="middle" fill="#4fc3f7" font-size="8">L4</text>
+          <circle cx="140" cy="34"  r="4" fill="#2ecc54"/>
+          <circle cx="233" cy="105" r="4" fill="#2ecc54"/>
+          <circle cx="46"  cy="105" r="4" fill="#2ecc54"/>
+          <path d="M 155 37 L 183 41" stroke="#2ecc54" stroke-width="1" opacity="0.4" marker-end="url(#arrowG)"/>
+        </svg>
+      </div>
+      <div class="ddesc">Each leash links to <strong>two neighbours</strong> forming a closed loop. Guards orbit the base continuously. Via <code>PatrolLeashAllowLoops=true</code>.</div>
+    </div>
+
+    <!-- SOL 05 WIDE -->
+    <div class="dcard wide c-red">
+      <div class="dcard-head"><span class="dtag">SOL 05</span><span class="dtitle">The Veranda Problem — Before vs After</span></div>
+      <div class="dia">
+
+        <!-- BEFORE -->
+        <div class="pwrap">
+          <svg viewBox="0 0 260 200" xmlns="http://www.w3.org/2000/svg">
+            <!-- building geometry first — radius circle drawn last, on top -->
+            <line x1="190" y1="70" x2="190" y2="30" stroke="#555" stroke-width="2"/>
+            <line x1="210" y1="70" x2="210" y2="30" stroke="#555" stroke-width="2"/>
+            <line x1="190" y1="50" x2="210" y2="50" stroke="#555" stroke-width="1"/>
+            <line x1="190" y1="40" x2="210" y2="40" stroke="#555" stroke-width="1"/>
+            <rect x="70" y="20" width="160" height="45" fill="#0d2010" stroke="#555" stroke-width="1" stroke-dasharray="2,2"/>
+            <text x="152" y="47" text-anchor="middle" fill="#555" font-size="9">VERANDA</text>
+            <rect x="70" y="70" width="120" height="80" fill="#111e13" stroke="#555" stroke-width="1.5"/>
+            <text x="130" y="115" text-anchor="middle" fill="#555" font-size="10">GROUND</text>
+            <!-- radius circle on top of all building geometry -->
+            <circle cx="130" cy="110" r="70" fill="rgba(232,68,90,0.1)" stroke="rgba(232,68,90,0.55)" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <circle cx="175" cy="38" r="7" fill="#e8445a" opacity="0.9"/>
+            <text x="175" y="41" text-anchor="middle" fill="#fff" font-size="8">!</text>
+            <circle cx="130" cy="110" r="9" fill="#1a3d1e" stroke="#f5a623" stroke-width="2"/>
+            <text x="130" y="113" text-anchor="middle" fill="#f5a623" font-size="8">L1</text>
+            <circle cx="90" cy="130" r="4" fill="#2ecc54"/>
+            <line x1="5" y1="5" x2="25" y2="25" stroke="#e8445a" stroke-width="2.5"/>
+            <line x1="25" y1="5" x2="5"  y2="25" stroke="#e8445a" stroke-width="2.5"/>
+          </svg>
+          <div class="plabel" style="color:#e8445a">BEFORE · SINGLE LEASH</div>
+          <div class="psub">Dino wanders into veranda radius.<br>Gets stuck. Can't navigate back down.</div>
+        </div>
+
+        <div class="pdiv"></div>
+
+        <!-- AFTER -->
+        <div class="pwrap">
+          <svg viewBox="0 0 260 200" xmlns="http://www.w3.org/2000/svg">
+            <line x1="190" y1="70" x2="190" y2="30" stroke="#555" stroke-width="2"/>
+            <line x1="210" y1="70" x2="210" y2="30" stroke="#555" stroke-width="2"/>
+            <line x1="190" y1="50" x2="210" y2="50" stroke="#555" stroke-width="1"/>
+            <line x1="190" y1="40" x2="210" y2="40" stroke="#555" stroke-width="1"/>
+            <rect x="70" y="20" width="160" height="45" fill="#0a0f0a" stroke="#2a2a2a" stroke-width="1"/>
+            <text x="152" y="47" text-anchor="middle" fill="#2a2a2a" font-size="9">VERANDA (excluded)</text>
+            <rect x="70" y="70" width="120" height="70" fill="#111e13" stroke="#555" stroke-width="1.5"/>
+            <text x="130" y="110" text-anchor="middle" fill="#555" font-size="10">GROUND</text>
+            <polygon points="70,100 190,100 190,180 70,180" fill="rgba(79,195,247,0.07)" stroke="rgba(79,195,247,0.25)" stroke-width="1" stroke-dasharray="3,3"/>
+            <circle cx="70"  cy="140" r="40" fill="rgba(46,204,84,0.1)" stroke="rgba(46,204,84,0.4)" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <circle cx="190" cy="140" r="40" fill="rgba(46,204,84,0.1)" stroke="rgba(46,204,84,0.4)" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <line x1="70" y1="140" x2="190" y2="140" stroke="#f5a623" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.6"/>
+            <circle cx="70"  cy="140" r="9" fill="#1a3d1e" stroke="#f5a623" stroke-width="2"/>
+            <text x="70"  y="143" text-anchor="middle" fill="#f5a623" font-size="8">L1</text>
+            <circle cx="190" cy="140" r="9" fill="#1a3d1e" stroke="#f5a623" stroke-width="2"/>
+            <text x="190" y="143" text-anchor="middle" fill="#f5a623" font-size="8">L2</text>
+            <circle cx="50"  cy="158" r="4" fill="#2ecc54"/>
+            <circle cx="130" cy="152" r="4" fill="#2ecc54"/>
+            <circle cx="210" cy="160" r="4" fill="#2ecc54"/>
+            <circle cx="15" cy="15" r="12" fill="none" stroke="#2ecc54" stroke-width="2"/>
+            <path d="M 8 15 L 13 20 L 22 8" stroke="#2ecc54" stroke-width="2" fill="none"/>
+          </svg>
+          <div class="plabel" style="color:#2ecc54">AFTER · PATROL LINK</div>
+          <div class="psub">Leashes placed at ground level only.<br>Corridor stays below the veranda floor.</div>
+        </div>
+
+      </div>
+      <div class="ddesc">The immediate practical driver. A single leash ignores building geometry. Patrol linking constrains the wander zone to a <strong>defined ground plane</strong> — waypoints placed only where dinos should actually be.</div>
+    </div>
+
+  </div><!-- /dgrid -->
+</div><!-- /infographic -->
+
+<!-- ════════════════════════════════════════════
+     FOOTER
+════════════════════════════════════════════ -->
+<footer class="site-footer">
+  CS DINO LEASH PATROL PATH &nbsp;·&nbsp; SASS HOUSE &nbsp;·&nbsp; ASTRAEOS &nbsp;·&nbsp; APRIL 2026
+</footer>
+
+</body>
+</html>
